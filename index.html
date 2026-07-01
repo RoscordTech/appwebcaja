@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2E7D32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>CajaApp</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">
+
+  <header id="mainHeader">
+    <span id="headerTitle">CAJA APP</span>
+    <span id="headerBtn" onclick="navigateTo('dashboard')">📊</span>
+  </header>
+
+  <!-- ============ SCREEN: MOVIMIENTOS ============ -->
+  <div id="screen-movimientos" class="screen active">
+    <div class="month-bar">
+      <span class="month-btn" onclick="prevMonth()">◀</span>
+      <span id="monthLabel" class="month-label">ENERO 2026</span>
+      <span class="month-btn" onclick="nextMonth()">▶</span>
+    </div>
+    <div class="totals-bar">
+      <span id="totalIngresos" class="total-item total-green">INGRESOS: $0</span>
+      <span id="totalGastos" class="total-item total-red">GASTOS: $0</span>
+      <span id="totalNeto" class="total-item total-bold">NETO: $0</span>
+    </div>
+    <div class="list-container" id="listContainer">
+      <div class="empty-msg" id="emptyMsg">No hay movimientos este mes</div>
+      <div id="transactionList"></div>
+    </div>
+    <button class="fab" onclick="openAddModal()">+</button>
+  </div>
+
+  <!-- ============ SCREEN: DASHBOARD ============ -->
+  <div id="screen-dashboard" class="screen">
+    <div class="month-bar">
+      <span class="month-btn" onclick="prevMonthDash()">◀</span>
+      <span id="dashMonthLabel" class="month-label">ENERO 2026</span>
+      <span class="month-btn" onclick="nextMonthDash()">▶</span>
+    </div>
+    <div class="scroll-content">
+      <div class="card">
+        <div class="card-label">TOTAL DEL MES</div>
+        <div class="card-total" id="dashTotalMes">$0.00</div>
+      </div>
+      <div class="card">
+        <div class="card-label">DISTRIBUCIÓN</div>
+        <canvas id="donutChart" height="220"></canvas>
+        <div class="legend">
+          <span><span class="dot dot-green"></span> <span id="dashIngLabel">Ingresos: $0</span></span>
+          <span><span class="dot dot-red"></span> <span id="dashGasLabel">Gastos: $0</span></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">MOVIMIENTOS POR DÍA</div>
+        <canvas id="barChart" height="180"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-label">RESUMEN</div>
+        <div class="summary-row">
+          <div><span id="dashIngTotal">$0</span><span class="sub">Ingresos</span></div>
+          <div><span id="dashGasTotal">$0</span><span class="sub">Gastos</span></div>
+          <div><span id="dashNetoTotal">$0</span><span class="sub">Neto</span></div>
+        </div>
+        <div class="count-label" id="dashCount">0 transacciones</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: REPORTE ============ -->
+  <div id="screen-reporte" class="screen">
+    <header class="sub-header">REPORTE MENSUAL</header>
+    <div class="month-bar">
+      <span class="month-btn" onclick="prevMonthRep()">◀</span>
+      <span id="repMonthLabel" class="month-label">ENERO 2026</span>
+      <span class="month-btn" onclick="nextMonthRep()">▶</span>
+    </div>
+    <div class="scroll-content">
+      <div class="card">
+        <div class="report-row"><span class="total-green" id="repIngresos">INGRESOS: $0.00</span></div>
+        <div class="report-row"><span class="total-red" id="repGastos">GASTOS: $0.00</span></div>
+        <hr>
+        <div class="report-row"><strong id="repNeto">NETO: $0.00</strong></div>
+      </div>
+    </div>
+    <div class="pdf-btn-container">
+      <button class="btn-primary" onclick="generatePdf()">EXPORTAR A PDF</button>
+    </div>
+  </div>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav id="bottomNav">
+    <div class="nav-item active" data-screen="movimientos" onclick="navigateTo('movimientos')">
+      <span class="nav-icon">📋</span><span class="nav-label">Movimientos</span>
+    </div>
+    <div class="nav-item" data-screen="dashboard" onclick="navigateTo('dashboard')">
+      <span class="nav-icon">📊</span><span class="nav-label">Dashboard</span>
+    </div>
+    <div class="nav-item" data-screen="reporte" onclick="navigateTo('reporte')">
+      <span class="nav-icon">📄</span><span class="nav-label">Reporte</span>
+    </div>
+  </nav>
+
+  <!-- ============ MODAL: ADD TRANSACTION ============ -->
+  <div id="addModal" class="modal-overlay" onclick="closeAddModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">Nuevo Movimiento</div>
+
+      <label class="modal-label">Tipo de movimiento</label>
+      <div class="toggle-group">
+        <span class="toggle-btn active" id="catIngreso" onclick="setCategoria('INGRESO')">INGRESO</span>
+        <span class="toggle-btn" id="catGasto" onclick="setCategoria('GASTO')">GASTO</span>
+      </div>
+
+      <label class="modal-label">Método de pago</label>
+      <div class="toggle-group">
+        <span class="toggle-btn active" id="tipEfectivo" onclick="setTipo('EFECTIVO')">EFECTIVO</span>
+        <span class="toggle-btn" id="tipTarjeta" onclick="setTipo('TARJETA')">TARJETA</span>
+      </div>
+
+      <label class="modal-label">Fecha</label>
+      <input type="date" id="inputFecha" class="modal-input">
+
+      <label class="modal-label">Monto</label>
+      <input type="number" id="inputMonto" class="modal-input" step="0.01" min="0" placeholder="0.00">
+
+      <label class="modal-label">Descripción</label>
+      <input type="text" id="inputDesc" class="modal-input" placeholder="Opcional">
+
+      <button class="btn-primary modal-btn" onclick="saveTransaction()">GUARDAR MOVIMIENTO</button>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: PDF DIALOG ============ -->
+  <div id="pdfModal" class="modal-overlay" onclick="closePdfModal(event)">
+    <div class="modal modal-small" onclick="event.stopPropagation()">
+      <div class="modal-header">PDF generado</div>
+      <p id="pdfModalMsg" class="modal-msg">Reporte guardado correctamente</p>
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="openPdf()">Abrir</button>
+        <button class="btn-secondary" onclick="sharePdf()">Compartir</button>
+        <button class="btn-outline" onclick="closePdfModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
